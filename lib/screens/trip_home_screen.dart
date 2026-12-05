@@ -1,0 +1,230 @@
+import 'package:flutter/material.dart';
+
+import '../api/schedule.dart';
+import '../api/sinbad_api.dart';
+import '../api/trip_detail.dart';
+import '../format.dart';
+import '../theme/sb.dart';
+import '../widgets/schedule_row.dart';
+import '../widgets/trip_hero.dart';
+import 'trip_shell.dart' show SessionEnded;
+
+/// "My trip" (T3 / G2, hifi `Trip`): the hero, today's items and your guide.
+/// Not yet from the design: the Flights / Hotel / Meeting point tiles, Call and Chat, the alerts bell.
+class TripHomeScreen extends StatefulWidget {
+  const TripHomeScreen({
+    super.key,
+    required this.api,
+    required this.tripId,
+    required this.onSessionEnded,
+    required this.onOpenSchedule,
+  });
+
+  final SinbadApi api;
+  final String tripId;
+  final SessionEnded onSessionEnded;
+  final VoidCallback onOpenSchedule;
+
+  @override
+  State<TripHomeScreen> createState() => _TripHomeScreenState();
+}
+
+class _TripHomeScreenState extends State<TripHomeScreen> {
+  late Future<(TripDetail, DaySchedule)> _data = _load();
+
+  Future<(TripDetail, DaySchedule)> _load() async {
+    try {
+      final trip = await widget.api.trip(widget.tripId);
+      final today = await widget.api.daySchedule(widget.tripId);
+      return (trip, today);
+    } on ApiException catch (e) {
+      if (e.isUnauthorized) await widget.onSessionEnded();
+      rethrow;
+    }
+  }
+
+  Future<void> _refresh() async {
+    final next = _load();
+    setState(() => _data = next);
+    await next.then((_) {}, onError: (_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 60,
+          child: Row(
+            children: [
+              IconButton(
+                key: const Key('back-to-trips'),
+                tooltip: 'My trips',
+                icon: const Icon(Icons.arrow_back, color: Sb.ink),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+              const Text('My trip', style: Sb.title),
+            ],
+          ),
+        ),
+        Expanded(
+          child: FutureBuilder<(TripDetail, DaySchedule)>(
+            future: _data,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                final error = snapshot.error;
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(Sb.space6),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          error is ApiException
+                              ? error.message
+                              : "Couldn't reach Sinbad. Check your connection.",
+                          textAlign: TextAlign.center,
+                          style: Sb.muted,
+                        ),
+                        TextButton(
+                          onPressed: _refresh,
+                          child: const Text('Try again'),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              final (trip, today) = snapshot.data!;
+              return RefreshIndicator(
+                onRefresh: _refresh,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    Sb.gutter,
+                    Sb.space1,
+                    Sb.gutter,
+                    Sb.space6,
+                  ),
+                  children: [
+                    _hero(trip),
+                    const SizedBox(height: Sb.space4),
+                    _todaySection(trip, today),
+                    const SizedBox(height: Sb.space4),
+                    const Divider(height: 1, color: Sb.line),
+                    const SizedBox(height: Sb.space4),
+                    _guides(trip),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _hero(TripDetail trip) {
+    final inProgress = trip.status == 'in_progress';
+    return TripHero(
+      label: inProgress
+          ? 'Day ${trip.today} of ${trip.days}'
+          : trip.status == 'completed'
+          ? 'Completed'
+          : 'Starts ${formatShortDate(trip.startDate)}',
+      name: trip.name,
+      meta:
+          '${formatDateRange(trip.startDate, trip.endDate)} · ${trip.company}',
+      days: inProgress ? trip.days : null,
+      today: inProgress ? trip.today : null,
+      minHeight: 188,
+    );
+  }
+
+  Widget _todaySection(TripDetail trip, DaySchedule today) {
+    final live = trip.status == 'in_progress';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(live ? 'Today' : 'Day ${today.day}', style: Sb.titleS),
+            GestureDetector(
+              key: const Key('full-schedule'),
+              onTap: widget.onOpenSchedule,
+              child: Text(
+                'Full schedule',
+                style: Sb.small.copyWith(
+                  color: Sb.sky700,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (today.items.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Sb.space3),
+            child: Text('Nothing planned for this day.', style: Sb.muted),
+          ),
+        for (final item in today.items) ScheduleRow(item: item, compact: true),
+      ],
+    );
+  }
+
+  Widget _guides(TripDetail trip) {
+    if (trip.guides.isEmpty) return const SizedBox.shrink();
+    return Column(
+      children: [
+        for (final guide in trip.guides)
+          Container(
+            margin: const EdgeInsets.only(bottom: Sb.space3),
+            padding: const EdgeInsets.all(Sb.space4),
+            decoration: BoxDecoration(
+              color: Sb.surface2,
+              borderRadius: BorderRadius.circular(Sb.radiusM),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: Sb.sky100,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    guide.name.isEmpty ? '?' : guide.name[0].toUpperCase(),
+                    style: Sb.smallBold.copyWith(color: Sb.sky700),
+                  ),
+                ),
+                const SizedBox(width: Sb.space3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Your guide', style: Sb.captionMuted),
+                      Text(
+                        guide.name,
+                        style: Sb.bold,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (guide.phone != null)
+                        Text(guide.phone!, style: Sb.smallMuted),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}

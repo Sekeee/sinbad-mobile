@@ -23,6 +23,8 @@ class Sb {
 
   // Color: status
   static const danger = Color(0xFFB8232A);
+  static const changed = Color(0xFF8F4C00);
+  static const changedBg = Color(0xFFFFF3DC);
 
   // Space (4px steps)
   static const space1 = 4.0;
@@ -259,5 +261,101 @@ class SbCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(Sb.radiusM),
     ),
     child: child,
+  );
+}
+
+/// `sb-badge`: a small status pill. [changed] is amber (changed or needs follow-up).
+class SbBadge extends StatelessWidget {
+  const SbBadge.changed(this.label, {super.key})
+    : background = Sb.changedBg,
+      foreground = Sb.changed;
+
+  final String label;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Text(
+      label,
+      style: Sb.caption.copyWith(
+        color: foreground,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
+}
+
+/// One tab of [SbTabBar].
+class SbTab {
+  const SbTab(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
+/// `sb-tabbar`: 72px, a line on top, the current tab in sky.
+class SbTabBar extends StatelessWidget {
+  const SbTabBar({
+    super.key,
+    required this.tabs,
+    required this.current,
+    required this.onSelected,
+  });
+
+  final List<SbTab> tabs;
+  final int current;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: const BoxDecoration(
+      color: Sb.surface,
+      border: Border(top: BorderSide(color: Sb.line)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: SizedBox(
+        height: 64,
+        child: Row(
+          children: [
+            for (var i = 0; i < tabs.length; i++)
+              Expanded(
+                child: GestureDetector(
+                  key: Key('tab-${tabs[i].label.toLowerCase()}'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onSelected(i),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        tabs[i].icon,
+                        size: 24,
+                        color: i == current ? Sb.sky600 : Sb.ink3,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        tabs[i].label,
+                        style: TextStyle(
+                          fontFamily: 'Onest',
+                          fontSize: 11,
+                          height: 14 / 11,
+                          fontWeight: FontWeight.w600,
+                          color: i == current ? Sb.sky600 : Sb.ink3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
   );
 }

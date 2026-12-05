@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'cookie_store.dart';
+import 'schedule.dart';
 import 'trip.dart';
+import 'trip_detail.dart';
 
 /// A failed call. [key] is the API's stable error key (`UNAUTHORIZED`, ...) or Better Auth's code
 /// (`INVALID_OTP`, ...); match on it, show [message] to people.
@@ -56,6 +58,19 @@ class SinbadApi {
         Trip.fromJson(t as Map<String, dynamic>),
     ];
   }
+
+  Future<TripDetail> trip(String tripId) async => TripDetail.fromJson(
+    await _get('/api/trips/$tripId') as Map<String, dynamic>,
+  );
+
+  /// One day of the schedule; without [day]: today during the trip, else day 1.
+  Future<DaySchedule> daySchedule(String tripId, {int? day}) async =>
+      DaySchedule.fromJson(
+        await _get(
+              '/api/trips/$tripId/schedule${day == null ? '' : '?day=$day'}',
+            )
+            as Map<String, dynamic>,
+      );
 
   Future<bool> hasSession() async => (await _cookies.read()).isNotEmpty;
 
