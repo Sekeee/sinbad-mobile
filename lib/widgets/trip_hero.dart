@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../theme/sb.dart';
 
@@ -37,32 +38,49 @@ class TripHero extends StatelessWidget {
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(Sb.radiusL),
-      child: Container(
-        width: double.infinity,
-        constraints: BoxConstraints(minHeight: minHeight),
-        padding: const EdgeInsets.all(Sb.space5),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Sb.sky500, Sb.sky700],
+      child: Stack(
+        children: [
+          // The photo (a placeholder illustration until there is real photography), then the
+          // dark fade at the bottom that keeps the white text readable (`sb-hero::after`).
+          Positioned.fill(
+            child: SvgPicture.asset(
+              'assets/images/placeholder-gobi.svg',
+              fit: BoxFit.cover,
+            ),
           ),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: small),
-            const SizedBox(height: Sb.space1),
-            Text(name, style: Sb.display.copyWith(color: Colors.white)),
-            const SizedBox(height: Sb.space1),
-            Text(meta, style: small),
-            if (days != null && today != null) ...[
-              const SizedBox(height: Sb.space3),
-              _DaysStrip(days: days!, today: today!),
-            ],
-          ],
-        ),
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: [0.3, 1],
+                  colors: [Color(0x000A1028), Color(0xB80A1028)],
+                ),
+              ),
+            ),
+          ),
+          Container(
+            width: double.infinity,
+            constraints: BoxConstraints(minHeight: minHeight),
+            padding: const EdgeInsets.all(Sb.space5),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: small),
+                const SizedBox(height: Sb.space1),
+                Text(name, style: Sb.display.copyWith(color: Colors.white)),
+                const SizedBox(height: Sb.space1),
+                Text(meta, style: small),
+                if (days != null && today != null) ...[
+                  const SizedBox(height: Sb.space3),
+                  _DaysStrip(days: days!, today: today!),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

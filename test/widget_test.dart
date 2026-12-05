@@ -138,6 +138,29 @@ Map<String, dynamic> _scheduleJson(int day) => {
       : <dynamic>[],
 };
 
+Map<String, dynamic> _alert(
+  String id,
+  String kind,
+  String title,
+  String body, {
+  required bool seen,
+}) => {
+  'id': id,
+  'tripId': 't1',
+  'companyId': 'c1',
+  'kind': kind,
+  'title': title,
+  'body': body,
+  'batchId': null,
+  'pinned': false,
+  'createdBy': null,
+  'createdAt': DateTime.now()
+      .subtract(const Duration(minutes: 10))
+      .toUtc()
+      .toIso8601String(),
+  'seen': seen,
+};
+
 http.Response _json(
   Object body, {
   int status = 200,
@@ -156,12 +179,20 @@ class _FakeServer {
   /// Like the deployed API: a code request needs a Turnstile token.
   final bool requireCaptcha;
   final requests = <http.Request>[];
+  final seenAlerts = <String>{};
 
   Future<http.Response> handle(http.Request request) async {
     requests.add(request);
     final body = request.body.isEmpty
         ? <String, dynamic>{}
         : jsonDecode(request.body);
+    final seen = RegExp(
+      r'^/api/trips/t1/alerts/(\w+)/seen$',
+    ).firstMatch(request.url.path);
+    if (seen != null && request.method == 'POST') {
+      seenAlerts.add(seen.group(1)!);
+      return http.Response('', 204);
+    }
     switch (request.url.path) {
       case '/api/auth/email-otp/send-verification-otp':
         if (requireCaptcha && request.headers['x-captcha-response'] == null) {
@@ -202,12 +233,42 @@ class _FakeServer {
       case '/api/trips/t1/schedule':
         final day = int.tryParse(request.url.queryParameters['day'] ?? '') ?? 3;
         return _json(_scheduleJson(day));
+      case '/api/trips/t1/alerts':
+        return _json({
+          'alerts': [
+            _alert(
+              'a1',
+              'schedule_change',
+              'Schedule changed · Day 3',
+              'Drive to Khongor dunes moved from 10:00 to 10:30.',
+              seen: seenAlerts.contains('a1'),
+            ),
+            _alert(
+              'a2',
+              'announcement',
+              'Announcement from Bold',
+              'Lunch moves to 13:30 today.',
+              seen: seenAlerts.contains('a2'),
+            ),
+            _alert(
+              'a3',
+              'info',
+              'Welcome to Gobi',
+              'Your guide is Bold.',
+              seen: true,
+            ),
+          ],
+        });
       case '/api/auth/sign-out':
         return _json({'success': true});
     }
     return http.Response('not found', 404);
   }
 }
+
+/// The number badge on the Trip tab's bell.
+Finder _bellCount(String n) =>
+    find.descendant(of: find.byKey(const Key('bell')), matching: find.text(n));
 
 void main() {
   test('formatDateRange', () {
@@ -515,6 +576,15 @@ void main() {
       expect(trip.guides.single.phone, '+976 9911 2233');
     });
 
+    test('formatAgo', () {
+      final now = DateTime(2026, 12, 6, 15, 0);
+      expect(formatAgo(DateTime(2026, 12, 6, 14, 59, 40), now), 'Just now');
+      expect(formatAgo(DateTime(2026, 12, 6, 14, 50), now), '10 min ago');
+      expect(formatAgo(DateTime(2026, 12, 6, 13, 0), now), '2 h ago');
+      expect(formatAgo(DateTime(2026, 12, 5, 23, 0), now), 'Yesterday');
+      expect(formatAgo(DateTime(2026, 12, 1, 9, 0), now), 'Dec 1');
+    });
+
     test('formatting helpers', () {
       expect(formatDay('2026-06-12', 3), 'Sun, Jun 14');
       expect(formatDuration(240), '4 h');
@@ -544,6 +614,51 @@ void main() {
       await tester.tap(find.byKey(const Key('back-to-trips')));
       await tester.pumpAndSettle();
       expect(find.text('My trips'), findsOneWidget);
+    });
+
+    testWidgets('the tab bar has Trip, Schedule, Chat and Alerts', (
+      tester,
+    ) async {
+      await openGobi(tester);
+      for (final label in ['Trip', 'Schedule', 'Chat', 'Alerts']) {
+        expect(find.byKey(Key('tab-${label.toLowerCase()}')), findsOneWidget);
+      }
+    });
+
+    testWidgets('Chat says it is not available yet instead of faking one', (
+      tester,
+    ) async {
+      await openGobi(tester);
+      await tester.tap(find.byKey(const Key('tab-chat')));
+      await tester.pumpAndSettle();
+      expect(find.text("Chat isn't here yet"), findsOneWidget);
+    });
+
+    testWidgets('the bell counts unread alerts; opening one marks it seen', (
+      tester,
+    ) async {
+      final server = await openGobi(tester);
+      // The bell on the Trip tab: 2 unread of 3.
+      expect(_bellCount('2'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('bell')));
+      await tester.pumpAndSettle();
+      expect(find.text('Schedule changed · Day 3'), findsOneWidget);
+      expect(find.text('Announcement from Bold'), findsOneWidget);
+      expect(find.text('10 min ago'), findsNWidgets(3));
+
+      await tester.tap(find.byKey(const Key('alert-a1')));
+      await tester.pumpAndSettle();
+      expect(
+        server.requests.any(
+          (r) => r.method == 'POST' && r.url.path.endsWith('/alerts/a1/seen'),
+        ),
+        isTrue,
+      );
+      // Back on the Trip tab the bell now says 1.
+      await tester.tap(find.byKey(const Key('tab-trip')));
+      await tester.pumpAndSettle();
+      expect(_bellCount('1'), findsOneWidget);
     });
 
     testWidgets(

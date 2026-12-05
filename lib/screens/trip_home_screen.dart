@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../alerts_store.dart';
 import '../api/schedule.dart';
 import '../api/sinbad_api.dart';
 import '../api/trip_detail.dart';
@@ -16,14 +17,18 @@ class TripHomeScreen extends StatefulWidget {
     super.key,
     required this.api,
     required this.tripId,
+    required this.alerts,
     required this.onSessionEnded,
     required this.onOpenSchedule,
+    required this.onOpenAlerts,
   });
 
   final SinbadApi api;
   final String tripId;
+  final AlertsStore alerts;
   final SessionEnded onSessionEnded;
   final VoidCallback onOpenSchedule;
+  final VoidCallback onOpenAlerts;
 
   @override
   State<TripHomeScreen> createState() => _TripHomeScreenState();
@@ -64,7 +69,9 @@ class _TripHomeScreenState extends State<TripHomeScreen> {
                 icon: const Icon(Icons.arrow_back, color: Sb.ink),
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
-              const Text('My trip', style: Sb.title),
+              const Expanded(child: Text('My trip', style: Sb.title)),
+              _Bell(store: widget.alerts, onTap: widget.onOpenAlerts),
+              const SizedBox(width: Sb.space2),
             ],
           ),
         ),
@@ -225,6 +232,69 @@ class _TripHomeScreenState extends State<TripHomeScreen> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// The alerts bell with the number of unread alerts (`sb-icon-btn` + `sb-count`).
+class _Bell extends StatelessWidget {
+  const _Bell({required this.store, required this.onTap});
+
+  final AlertsStore store;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final unread = store.unread;
+        return Semantics(
+          label: unread > 0 ? 'Alerts, $unread new' : 'Alerts',
+          button: true,
+          child: GestureDetector(
+            key: const Key('bell'),
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  const Icon(Icons.notifications_none, size: 24, color: Sb.ink),
+                  if (unread > 0)
+                    Positioned(
+                      top: 4,
+                      right: 3,
+                      child: Container(
+                        constraints: const BoxConstraints(minWidth: 18),
+                        height: 18,
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Sb.sky600,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: Sb.surface, width: 2),
+                        ),
+                        child: Text(
+                          '$unread',
+                          style: const TextStyle(
+                            fontFamily: 'Onest',
+                            fontSize: 11,
+                            height: 14 / 11,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

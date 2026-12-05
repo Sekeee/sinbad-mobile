@@ -62,3 +62,15 @@ String itemMeta(Item item) {
     if (item.type == 'meal' && item.included) 'included',
   ].join(' · ');
 }
+
+/// How long ago, for the alerts list: `10 min ago`, `1 h ago`, `Yesterday`, `Jun 10`.
+String formatAgo(DateTime then, DateTime now) {
+  final t = then.toLocal();
+  final diff = now.difference(t);
+  if (diff.inMinutes < 1) return 'Just now';
+  if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
+  final today = DateTime(now.year, now.month, now.day);
+  if (!t.isBefore(today)) return '${diff.inHours} h ago';
+  if (!t.isBefore(today.subtract(const Duration(days: 1)))) return 'Yesterday';
+  return '${_months[t.month - 1]} ${t.day}';
+}

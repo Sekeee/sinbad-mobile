@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'cookie_store.dart';
+import 'alert.dart';
 import 'schedule.dart';
 import 'trip.dart';
 import 'trip_detail.dart';
@@ -71,6 +72,19 @@ class SinbadApi {
             )
             as Map<String, dynamic>,
       );
+
+  Future<List<TripAlert>> alerts(String tripId) async {
+    final body =
+        await _get('/api/trips/$tripId/alerts') as Map<String, dynamic>;
+    return [
+      for (final a in body['alerts'] as List)
+        TripAlert.fromJson(a as Map<String, dynamic>),
+    ];
+  }
+
+  /// A traveler has opened an alert (204).
+  Future<void> markAlertSeen(String tripId, String alertId) =>
+      _post('/api/trips/$tripId/alerts/$alertId/seen', const {});
 
   Future<bool> hasSession() async => (await _cookies.read()).isNotEmpty;
 

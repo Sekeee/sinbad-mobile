@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
+  <!-- Placeholder for a real trip photo (Khongor dunes at golden hour). Replace with photography. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2747D6"/>
+      <stop offset="0.55" stop-color="#7C95F0"/>
+      <stop offset="1" stop-color="#F4C99A"/>
+    </linearGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D9A270"/>
+      <stop offset="1" stop-color="#C08453"/>
+    </linearGradient>
+    <linearGradient id="near" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E7B27A"/>
+      <stop offset="0.6" stop-color="#B9733F"/>
+      <stop offset="1" stop-color="#8C5129"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#sky)"/>
+  <circle cx="660" cy="120" r="30" fill="#FFF1D6" opacity="0.9"/>
+  <path d="M0 330 C 140 270 250 300 360 285 C 470 270 560 240 800 300 L800 500 L0 500 Z" fill="url(#far)"/>
+  <path d="M0 400 C 120 340 260 330 380 360 C 470 382 520 330 640 330 C 720 330 770 360 800 372 L800 500 L0 500 Z" fill="url(#near)"/>
+  <path d="M380 360 C 470 382 520 330 640 330 C 560 360 500 420 430 500 L330 500 C 360 450 370 400 380 360 Z" fill="#7A4421" opacity="0.35"/>
+</svg>
