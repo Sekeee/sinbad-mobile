@@ -96,7 +96,7 @@ class ScheduleRow extends StatelessWidget {
           if (onTap != null)
             const Padding(
               padding: EdgeInsets.only(left: Sb.space2, top: 2),
-              child: Icon(Icons.chevron_right, size: 20, color: Sb.ink3),
+              child: SbIcon('chevron', size: 18, color: Sb.ink3),
             ),
         ],
       ),

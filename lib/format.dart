@@ -59,8 +59,20 @@ String itemMeta(Item item) {
   return [
     labels[item.type] ?? 'Stop',
     ?item.place,
+    if (item.type == 'transfer') ?_length(item),
     if (item.type == 'meal' && item.included) 'included',
   ].join(' · ');
+}
+
+/// How long an item runs (`3 h`), when its end is after its start on the same day.
+String? _length(Item item) {
+  int minutes(String hhmm) {
+    final p = hhmm.split(':');
+    return int.parse(p[0]) * 60 + int.parse(p[1]);
+  }
+
+  final length = minutes(item.end) - minutes(item.start);
+  return length > 0 ? formatDuration(length) : null;
 }
 
 /// How long ago, for the alerts list: `10 min ago`, `1 h ago`, `Yesterday`, `Jun 10`.

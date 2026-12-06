@@ -5,12 +5,12 @@ import '../api/sinbad_api.dart';
 import '../api/trip_detail.dart';
 import '../format.dart';
 import '../theme/sb.dart';
+import '../widgets/day_timeline.dart';
 import '../widgets/schedule_row.dart';
 import 'item_screen.dart';
 import 'trip_shell.dart' show SessionEnded;
 
 /// Schedule (T4, hifi `Schedule`): pick a day, see its items and how much of it is free.
-/// Not yet from the design: the List / Day switch (only List), and opening an item.
 class ScheduleScreen extends StatefulWidget {
   const ScheduleScreen({
     super.key,
@@ -39,6 +39,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
   /// null until the first day arrives: the server picks today, or day 1 before the trip.
   int? _selected;
+
+  /// The List / Day switch (`sb-segmented`).
+  bool _dayView = false;
 
   Future<T> _guard<T>(Future<T> Function() call) async {
     try {
@@ -72,13 +75,19 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(
+        SizedBox(
           height: 60,
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: Sb.gutter),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text('Schedule', style: Sb.title),
+            padding: const EdgeInsets.symmetric(horizontal: Sb.gutter),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Schedule', style: Sb.title),
+                _Segmented(
+                  dayView: _dayView,
+                  onChanged: (v) => setState(() => _dayView = v),
+                ),
+              ],
             ),
           ),
         ),
@@ -119,6 +128,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 schedule: schedule,
                 selected: _selected ?? schedule.day,
                 onSelected: _select,
+                dayView: _dayView,
               );
             },
           ),
@@ -134,15 +144,22 @@ class _Body extends StatelessWidget {
     required this.schedule,
     required this.selected,
     required this.onSelected,
+    required this.dayView,
   });
 
   final TripDetail trip;
   final DaySchedule schedule;
   final int selected;
   final ValueChanged<int> onSelected;
+  final bool dayView;
 
   @override
   Widget build(BuildContext context) {
+    void open(Item item) => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ItemScreen(item: item, startDate: trip.startDate),
+      ),
+    );
     final isToday = trip.status == 'in_progress' && selected == trip.today;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,30 +201,80 @@ class _Body extends StatelessWidget {
               Sb.space6,
             ),
             children: [
-              if (schedule.items.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: Sb.space8),
-                  child: Center(
-                    child: Text(
-                      'Nothing planned for this day.',
-                      style: Sb.muted,
+              if (dayView)
+                DayTimeline(schedule: schedule, onOpen: open)
+              else ...[
+                if (schedule.items.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Sb.space8),
+                    child: Center(
+                      child: Text(
+                        'Nothing planned for this day.',
+                        style: Sb.muted,
+                      ),
                     ),
                   ),
-                ),
-              for (final item in schedule.items)
-                ScheduleRow(
-                  item: item,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          ItemScreen(item: item, startDate: trip.startDate),
-                    ),
-                  ),
-                ),
+                for (final item in schedule.items)
+                  ScheduleRow(item: item, onTap: () => open(item)),
+              ],
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// `sb-segmented`: List | Day in a grey pill, the current one white.
+class _Segmented extends StatelessWidget {
+  const _Segmented({required this.dayView, required this.onChanged});
+
+  final bool dayView;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option(String label, bool value) {
+      final current = dayView == value;
+      return GestureDetector(
+        key: Key('view-${label.toLowerCase()}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onChanged(value),
+        child: Container(
+          height: 30,
+          padding: const EdgeInsets.symmetric(horizontal: Sb.space4),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: current ? Sb.surface : null,
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: current
+                ? const [
+                    BoxShadow(
+                      color: Color(0x1F1B1E23),
+                      blurRadius: 2,
+                      offset: Offset(0, 1),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Text(
+            label,
+            style: Sb.smallBold.copyWith(color: current ? Sb.ink : Sb.ink2),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: Sb.surface3,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [option('List', false), option('Day', true)],
+      ),
     );
   }
 }

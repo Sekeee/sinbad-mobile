@@ -28,11 +28,7 @@ class ChatScreen extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  const Icon(
-                    Icons.chat_bubble_outline,
-                    size: 32,
-                    color: Sb.ink3,
-                  ),
+                  const SbIcon('chat', size: 32, color: Sb.ink3),
                   const SizedBox(height: Sb.space3),
                   Text("Chat isn't here yet", style: Sb.bold),
                   const SizedBox(height: Sb.space1),

@@ -95,10 +95,10 @@ class _AlertTile extends StatelessWidget {
   final VoidCallback onTap;
 
   static const _icons = {
-    'schedule_change': Icons.calendar_today_outlined,
-    'cancellation': Icons.event_busy_outlined,
-    'announcement': Icons.campaign_outlined,
-    'info': Icons.info_outline,
+    'schedule_change': 'calendar',
+    'cancellation': 'cancel',
+    'announcement': 'megaphone',
+    'info': 'info',
   };
 
   @override
@@ -124,10 +124,12 @@ class _AlertTile extends StatelessWidget {
                 color: unread ? Sb.surface : Sb.surface2,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                _icons[alert.kind] ?? Icons.info_outline,
-                size: 20,
-                color: unread ? Sb.sky600 : Sb.ink2,
+              child: Center(
+                child: SbIcon(
+                  _icons[alert.kind] ?? 'info',
+                  size: 20,
+                  color: unread ? Sb.sky600 : Sb.ink2,
+                ),
               ),
             ),
             const SizedBox(width: Sb.space3),

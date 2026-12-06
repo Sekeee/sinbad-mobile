@@ -59,13 +59,21 @@ so the phone could reuse `src/lib/schedule.ts` offline. Consequences to handle h
 ## Design
 High-fi is the source (`../sinbad/design/hifi/sinbad`, tokens in `design/systems/sinbad/tokens.css`). Tokens and
 shared widgets live in `lib/theme/sb.dart`; the font is Onest, bundled in `assets/fonts` (trips have no signal).
-Not built yet from the design: the tab bar (Chats, Profile don't exist), trip photos for the hero (a sky gradient
-stands in), traveler/unread counts, "Next:" line, "Start trip now". The logo compass is a Material icon.
+Icons are the design's own set (`lib/theme/sb_icon.dart`, paths copied from `design/systems/sinbad/icons.js`);
+add an icon there when a screen needs one. The hero uses the design's placeholder illustration (no photography yet).
+Not built yet from the design: item screens per type (one generic `ItemScreen` for all), Chat (the API has no
+mobile chat; the tab says so and Chat on the guide card opens it), airport codes and flight numbers on flights (the
+plan has none: a flight card shows title, times, place, provider), the "now" line on the day view, "Next:" line,
+"Start trip now", traveler/unread counts, all guide-side screens, push notifications, offline storage.
+The Trip tab keeps a back arrow the design lacks, to return to My trips.
 
 ## Status
 Built and checked against the deployed API: sign-in (email, Turnstile, code, resend), saved session, My trips
-(Now / Upcoming / Past, hero). `flutter test` and `dart analyze` pass. A test traveler exists on the deployed
-API; no guide account has been tried.
+(Now / Upcoming / Past, hero). Built and tested against a fake server only (not yet seen on a real trip): the
+trip tabs Trip, Schedule (List and Day view), Chat (placeholder), Alerts with the bell; item screen; Trip info
+(Flights and Hotel from the flight and stay items of every day, Meet and Notes from `trip.info`); guide card with
+Call (`tel:`, not tried on a device) and Chat. `flutter test` and `dart analyze` pass. A test traveler exists on
+the deployed API; no guide account has been tried.
 
 ## Open questions for the owner
 1. A guide test account on the deployed API (a traveler one exists).

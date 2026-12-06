@@ -101,6 +101,7 @@ Map<String, dynamic> _scheduleJson(int day) => {
             type: 'meeting',
             title: 'Meet at hotel lobby',
             start: '09:00',
+            end: '10:00',
             place: 'Hotel lobby',
             details: {
               'provider': 'Gobi Jeeps',
@@ -114,6 +115,7 @@ Map<String, dynamic> _scheduleJson(int day) => {
             type: 'transfer',
             title: 'Drive to Khongor dunes',
             start: '10:30',
+            end: '13:30',
             changed: true,
             planned: {'start': '10:00', 'end': '13:00'},
           ),
@@ -123,6 +125,7 @@ Map<String, dynamic> _scheduleJson(int day) => {
             type: 'meal',
             title: 'Lunch at ger camp',
             start: '13:30',
+            end: '14:30',
             included: true,
           ),
           _item(
@@ -131,7 +134,32 @@ Map<String, dynamic> _scheduleJson(int day) => {
             type: 'activity',
             title: 'Camel ride',
             start: '16:00',
+            end: '17:30',
             status: 'cancelled',
+          ),
+        ]
+      : day == 1
+      ? [
+          _item(
+            id: 'f1',
+            day: 1,
+            type: 'flight',
+            title: 'Fly to Dalanzadgad',
+            start: '07:30',
+            end: '09:00',
+            place: 'Chinggis Khaan airport',
+            details: {'provider': 'Hunnu Air'},
+          ),
+        ]
+      : day == 2
+      ? [
+          _item(
+            id: 's1',
+            day: 2,
+            type: 'stay',
+            title: 'Khongor ger camp',
+            start: '19:00',
+            place: 'Khongor sand dunes',
           ),
         ]
       : day == 5
@@ -670,16 +698,75 @@ void main() {
       expect(_bellCount('1'), findsOneWidget);
     });
 
-    testWidgets('Trip tab shows the info the office wrote, skipping blanks', (
+    testWidgets(
+      'Trip info: flights and hotel from the plan, meeting point and notes from the office',
+      (tester) async {
+        await openGobi(tester);
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('tile-flights')),
+          200,
+        );
+        await tester.tap(find.byKey(const Key('tile-flights')));
+        await tester.pumpAndSettle();
+        // Flights come from the flight items of every day.
+        expect(find.text('Fly to Dalanzadgad'), findsOneWidget);
+        expect(find.text('Hunnu Air'), findsOneWidget);
+        expect(find.text('07:30'), findsOneWidget);
+        expect(find.text('09:00'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('chip-hotel')));
+        await tester.pumpAndSettle();
+        expect(find.text('Khongor ger camp'), findsOneWidget);
+        expect(find.text('Fly to Dalanzadgad'), findsNothing);
+
+        await tester.tap(find.byKey(const Key('chip-meet')));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Chinggis Khaan airport, arrivals hall'),
+          findsOneWidget,
+        );
+
+        // The office left Instructions blank, so Notes says so rather than showing nothing.
+        await tester.tap(find.byKey(const Key('chip-notes')));
+        await tester.pumpAndSettle();
+        expect(find.text('No notes yet.'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('info-back')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('tile-flights')), findsOneWidget);
+      },
+    );
+
+    testWidgets('the guide card has Call, and Chat goes to the Chat tab', (
       tester,
     ) async {
       await openGobi(tester);
-      await tester.scrollUntilVisible(
-        find.text('Chinggis Khaan airport, arrivals hall'),
-        200,
-      );
-      expect(find.text('Meeting point'), findsOneWidget);
-      expect(find.text('Instructions & contacts'), findsNothing);
+      await tester.scrollUntilVisible(find.byKey(const Key('chat-guide')), 200);
+      expect(find.byKey(const Key('call-guide')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('chat-guide')));
+      await tester.pumpAndSettle();
+      expect(find.text("Chat isn't here yet"), findsOneWidget);
+    });
+
+    testWidgets('Schedule Day view: blocks by time, free gaps, items open', (
+      tester,
+    ) async {
+      await openGobi(tester);
+      await tester.tap(find.byKey(const Key('tab-schedule')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('view-day')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('09:00'), findsWidgets); // hour label
+      // Gaps: 10:00-10:30 before the drive, 14:30-16:00 before the camel ride.
+      expect(find.text('Free · 30 min'), findsOneWidget);
+      expect(find.text('Free · 1 h 30'), findsOneWidget);
+      expect(find.text('Meet at hotel lobby'), findsOneWidget);
+      expect(find.text('Cancelled'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('block-i1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Gobi Jeeps'), findsOneWidget);
     });
 
     testWidgets('an item opens its screen with what the office wrote', (
@@ -691,7 +778,7 @@ void main() {
       await tester.tap(find.byKey(const Key('item-i1')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Sun, Jun 14 · 09:00 · 14 h'), findsOneWidget);
+      expect(find.text('Sun, Jun 14 · 09:00 · 1 h'), findsOneWidget);
       expect(find.text('Gobi Jeeps'), findsOneWidget);
       expect(find.text('+976 8800 1122'), findsOneWidget);
       expect(find.text('Warm jacket'), findsOneWidget);

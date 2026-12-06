@@ -29,7 +29,7 @@ class TripShell extends StatefulWidget {
 }
 
 class _TripShellState extends State<TripShell> {
-  static const _schedule = 1, _alerts = 3;
+  static const _schedule = 1, _chat = 2, _alerts = 3;
 
   int _tab = 0;
   late final AlertsStore _alertsStore = AlertsStore(
@@ -76,6 +76,7 @@ class _TripShellState extends State<TripShell> {
               onSessionEnded: widget.onSessionEnded,
               onOpenSchedule: () => setState(() => _tab = _schedule),
               onOpenAlerts: () => setState(() => _tab = _alerts),
+              onOpenChat: () => setState(() => _tab = _chat),
             ),
             ScheduleScreen(
               api: widget.api,
@@ -89,10 +90,10 @@ class _TripShellState extends State<TripShell> {
       ),
       bottomNavigationBar: SbTabBar(
         tabs: const [
-          SbTab('Trip', Icons.explore_outlined),
-          SbTab('Schedule', Icons.calendar_today_outlined),
-          SbTab('Chat', Icons.chat_bubble_outline),
-          SbTab('Alerts', Icons.notifications_none),
+          SbTab('Trip', 'compass'),
+          SbTab('Schedule', 'calendar'),
+          SbTab('Chat', 'chat'),
+          SbTab('Alerts', 'bell'),
         ],
         current: _tab,
         onSelected: (i) => setState(() => _tab = i),

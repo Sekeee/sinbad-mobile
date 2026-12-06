@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../alerts_store.dart';
 import '../api/schedule.dart';
@@ -8,11 +9,11 @@ import '../format.dart';
 import '../theme/sb.dart';
 import '../widgets/schedule_row.dart';
 import '../widgets/trip_hero.dart';
+import 'info_screen.dart';
 import 'item_screen.dart';
 import 'trip_shell.dart' show SessionEnded;
 
-/// "My trip" (T3 / G2, hifi `Trip`): the hero, today's items and your guide.
-/// Not yet from the design: the Flights / Hotel / Meeting point tiles, Call and Chat, the alerts bell.
+/// "My trip" (T3 / G2, hifi `Trip`): the hero, today's items, the four info tiles and your guide.
 class TripHomeScreen extends StatefulWidget {
   const TripHomeScreen({
     super.key,
@@ -22,6 +23,7 @@ class TripHomeScreen extends StatefulWidget {
     required this.onSessionEnded,
     required this.onOpenSchedule,
     required this.onOpenAlerts,
+    required this.onOpenChat,
   });
 
   final SinbadApi api;
@@ -30,6 +32,7 @@ class TripHomeScreen extends StatefulWidget {
   final SessionEnded onSessionEnded;
   final VoidCallback onOpenSchedule;
   final VoidCallback onOpenAlerts;
+  final VoidCallback onOpenChat;
 
   @override
   State<TripHomeScreen> createState() => _TripHomeScreenState();
@@ -67,7 +70,7 @@ class _TripHomeScreenState extends State<TripHomeScreen> {
               IconButton(
                 key: const Key('back-to-trips'),
                 tooltip: 'My trips',
-                icon: const Icon(Icons.arrow_back, color: Sb.ink),
+                icon: const SbIcon('back', color: Sb.ink),
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
               const Expanded(child: Text('My trip', style: Sb.title)),
@@ -124,11 +127,9 @@ class _TripHomeScreenState extends State<TripHomeScreen> {
                     const SizedBox(height: Sb.space4),
                     const Divider(height: 1, color: Sb.line),
                     const SizedBox(height: Sb.space4),
+                    _tiles(trip),
+                    const SizedBox(height: Sb.space4),
                     _guides(trip),
-                    if (trip.meetingPoint != null)
-                      _InfoCard('Meeting point', trip.meetingPoint!),
-                    if (trip.instructions != null)
-                      _InfoCard('Instructions & contacts', trip.instructions!),
                   ],
                 ),
               );
@@ -200,6 +201,63 @@ class _TripHomeScreenState extends State<TripHomeScreen> {
     );
   }
 
+  /// `sb-tiles`: Flights, Hotel, Meeting point and Instructions, each opening Trip info.
+  Widget _tiles(TripDetail trip) {
+    Widget tile(String label, String icon, int chip) => Expanded(
+      child: GestureDetector(
+        key: Key('tile-${label.toLowerCase().replaceAll(' ', '-')}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => InfoScreen(
+              api: widget.api,
+              trip: trip,
+              onSessionEnded: widget.onSessionEnded,
+              initial: chip,
+            ),
+          ),
+        ),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 84),
+          padding: const EdgeInsets.all(Sb.space4),
+          decoration: BoxDecoration(
+            color: Sb.surface,
+            border: Border.all(color: Sb.line),
+            borderRadius: BorderRadius.circular(Sb.radiusM),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              SbIcon(icon, size: 22, color: Sb.sky600),
+              const SizedBox(height: Sb.space2),
+              Text(label, style: Sb.bold),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Column(
+      children: [
+        Row(
+          children: [
+            tile('Flights', 'plane', 0),
+            const SizedBox(width: Sb.space3),
+            tile('Hotel', 'bed', 1),
+          ],
+        ),
+        const SizedBox(height: Sb.space3),
+        Row(
+          children: [
+            tile('Meeting point', 'pin', 2),
+            const SizedBox(width: Sb.space3),
+            tile('Instructions', 'info', 3),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _guides(TripDetail trip) {
     if (trip.guides.isEmpty) return const SizedBox.shrink();
     return Column(
@@ -243,6 +301,26 @@ class _TripHomeScreenState extends State<TripHomeScreen> {
                     ],
                   ),
                 ),
+                if (guide.phone != null) ...[
+                  _SmallButton(
+                    key: const Key('call-guide'),
+                    label: 'Call',
+                    primary: false,
+                    onTap: () => launchUrl(
+                      Uri(
+                        scheme: 'tel',
+                        path: guide.phone!.replaceAll(' ', ''),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Sb.space2),
+                ],
+                _SmallButton(
+                  key: const Key('chat-guide'),
+                  label: 'Chat',
+                  primary: true,
+                  onTap: widget.onOpenChat,
+                ),
               ],
             ),
           ),
@@ -251,29 +329,36 @@ class _TripHomeScreenState extends State<TripHomeScreen> {
   }
 }
 
-/// What the office wrote for travelers: a titled card with the text as written.
-class _InfoCard extends StatelessWidget {
-  const _InfoCard(this.title, this.text);
+/// `sb-btn sb-btn--s`: 36px; [primary] is sky, otherwise white with an ink outline.
+class _SmallButton extends StatelessWidget {
+  const _SmallButton({
+    super.key,
+    required this.label,
+    required this.primary,
+    required this.onTap,
+  });
 
-  final String title;
-  final String text;
+  final String label;
+  final bool primary;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    margin: const EdgeInsets.only(bottom: Sb.space3),
-    padding: const EdgeInsets.all(Sb.space4),
-    decoration: BoxDecoration(
-      border: Border.all(color: Sb.line),
-      borderRadius: BorderRadius.circular(Sb.radiusM),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: Sb.bold),
-        const SizedBox(height: Sb.space1),
-        Text(text, style: Sb.small),
-      ],
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: Container(
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: Sb.space3),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: primary ? Sb.sky600 : Sb.surface,
+        border: Border.all(color: primary ? Sb.sky600 : Sb.ink, width: 1.5),
+        borderRadius: BorderRadius.circular(Sb.radiusS),
+      ),
+      child: Text(
+        label,
+        style: Sb.smallBold.copyWith(color: primary ? Colors.white : Sb.ink),
+      ),
     ),
   );
 }
@@ -304,7 +389,7 @@ class _Bell extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  const Icon(Icons.notifications_none, size: 24, color: Sb.ink),
+                  const SbIcon('bell', color: Sb.ink),
                   if (unread > 0)
                     Positioned(
                       top: 4,

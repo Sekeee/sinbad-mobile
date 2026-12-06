@@ -79,9 +79,13 @@ class DaySchedule {
     required this.days,
     required this.items,
     required this.freeMinutes,
+    this.dayEndsAt = '22:00',
   });
 
   final int day;
+
+  /// The latest an item can be pushed to; where an open-ended stay is drawn to in the day view.
+  final String dayEndsAt;
   final int days;
   final List<Item> items;
   final int freeMinutes;
@@ -94,5 +98,6 @@ class DaySchedule {
         Item.fromJson(i as Map<String, dynamic>),
     ],
     freeMinutes: json['freeMinutes'] as int,
+    dayEndsAt: (json['dayEndsAt'] as String?) ?? '22:00',
   );
 }

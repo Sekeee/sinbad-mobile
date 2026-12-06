@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'sb_icon.dart';
+
+export 'sb_icon.dart';
+
 /// The Sinbad design system for the phone (`../sinbad/design/systems/sinbad/tokens.css`).
 /// Values are copied from there; change them in the design repo first.
 class Sb {
@@ -128,7 +132,9 @@ class SbLogo extends StatelessWidget {
       color: Sb.sky600,
       borderRadius: BorderRadius.circular(Sb.radiusM),
     ),
-    child: const Icon(Icons.explore_outlined, color: Colors.white, size: 30),
+    child: const Center(
+      child: SbIcon('compass', size: 30, color: Colors.white),
+    ),
   );
 }
 
@@ -296,7 +302,9 @@ class SbTab {
   const SbTab(this.label, this.icon);
 
   final String label;
-  final IconData icon;
+
+  /// A design icon name (`SbIcon`).
+  final String icon;
 }
 
 /// `sb-tabbar`: 72px, a line on top, the current tab in sky.
@@ -333,9 +341,8 @@ class SbTabBar extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
+                      SbIcon(
                         tabs[i].icon,
-                        size: 24,
                         color: i == current ? Sb.sky600 : Sb.ink3,
                       ),
                       const SizedBox(height: 3),
