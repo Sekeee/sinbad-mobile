@@ -48,13 +48,14 @@ Map<String, dynamic> _item({
   String status = 'scheduled',
   Map<String, String>? planned,
   bool changed = false,
+  Map<String, dynamic> details = const {},
 }) => {
   'id': id,
   'day': day,
   'type': type,
   'title': title,
   'place': place,
-  'details': <String, dynamic>{},
+  'details': details,
   'included': included,
   'fixedTime': false,
   'status': status,
@@ -76,7 +77,10 @@ const _tripDetailJson = {
     'timezone': 'Asia/Ulaanbaatar',
     'days': 7,
     'today': 3,
-    'info': <String, dynamic>{},
+    'info': {
+      'meetingPoint': 'Chinggis Khaan airport, arrivals hall',
+      'instructions': '  ',
+    },
   },
   'guides': [
     {'userId': 'g1', 'name': 'Bold', 'phone': '+976 9911 2233'},
@@ -98,6 +102,11 @@ Map<String, dynamic> _scheduleJson(int day) => {
             title: 'Meet at hotel lobby',
             start: '09:00',
             place: 'Hotel lobby',
+            details: {
+              'provider': 'Gobi Jeeps',
+              'providerPhone': '+976 8800 1122',
+              'bring': 'Warm jacket',
+            },
           ),
           _item(
             id: 'i2',
@@ -659,6 +668,38 @@ void main() {
       await tester.tap(find.byKey(const Key('tab-trip')));
       await tester.pumpAndSettle();
       expect(_bellCount('1'), findsOneWidget);
+    });
+
+    testWidgets('Trip tab shows the info the office wrote, skipping blanks', (
+      tester,
+    ) async {
+      await openGobi(tester);
+      await tester.scrollUntilVisible(
+        find.text('Chinggis Khaan airport, arrivals hall'),
+        200,
+      );
+      expect(find.text('Meeting point'), findsOneWidget);
+      expect(find.text('Instructions & contacts'), findsNothing);
+    });
+
+    testWidgets('an item opens its screen with what the office wrote', (
+      tester,
+    ) async {
+      await openGobi(tester);
+      await tester.tap(find.byKey(const Key('tab-schedule')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('item-i1')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sun, Jun 14 · 09:00 · 14 h'), findsOneWidget);
+      expect(find.text('Gobi Jeeps'), findsOneWidget);
+      expect(find.text('+976 8800 1122'), findsOneWidget);
+      expect(find.text('Warm jacket'), findsOneWidget);
+      expect(find.text('Hotel lobby'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('item-i1')), findsOneWidget);
     });
 
     testWidgets(

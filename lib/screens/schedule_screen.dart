@@ -6,6 +6,7 @@ import '../api/trip_detail.dart';
 import '../format.dart';
 import '../theme/sb.dart';
 import '../widgets/schedule_row.dart';
+import 'item_screen.dart';
 import 'trip_shell.dart' show SessionEnded;
 
 /// Schedule (T4, hifi `Schedule`): pick a day, see its items and how much of it is free.
@@ -193,7 +194,16 @@ class _Body extends StatelessWidget {
                     ),
                   ),
                 ),
-              for (final item in schedule.items) ScheduleRow(item: item),
+              for (final item in schedule.items)
+                ScheduleRow(
+                  item: item,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          ItemScreen(item: item, startDate: trip.startDate),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

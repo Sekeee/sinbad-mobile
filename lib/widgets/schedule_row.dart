@@ -7,12 +7,20 @@ import '../theme/sb.dart';
 /// `sb-row`: time, title and a quiet line under it. A changed item is tinted amber with a badge
 /// ("Changed · was 10:00"); a cancelled one is struck through in red; a done one fades.
 class ScheduleRow extends StatelessWidget {
-  const ScheduleRow({super.key, required this.item, this.compact = false});
+  const ScheduleRow({
+    super.key,
+    required this.item,
+    this.compact = false,
+    this.onTap,
+  });
 
   final Item item;
 
   /// The short form for the Trip tab's "Today" list: time and title only.
   final bool compact;
+
+  /// Opens the item; the row then ends in a chevron.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -85,11 +93,16 @@ class ScheduleRow extends StatelessWidget {
               ],
             ),
           ),
+          if (onTap != null)
+            const Padding(
+              padding: EdgeInsets.only(left: Sb.space2, top: 2),
+              child: Icon(Icons.chevron_right, size: 20, color: Sb.ink3),
+            ),
         ],
       ),
     );
 
-    if (!changed) return row;
+    if (!changed) return _tappable(row);
     // The amber tint reaches 12px past the text on both sides (`sb-row--changed`), so the text
     // stays aligned with the other rows.
     return Stack(
@@ -107,8 +120,17 @@ class ScheduleRow extends StatelessWidget {
             ),
           ),
         ),
-        row,
+        _tappable(row),
       ],
     );
   }
+
+  Widget _tappable(Widget row) => onTap == null
+      ? row
+      : GestureDetector(
+          key: Key('item-${item.id}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: row,
+        );
 }

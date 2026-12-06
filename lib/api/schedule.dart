@@ -40,6 +40,15 @@ class Item {
   /// Type-specific fields (D3); shown on the item screens.
   final Map<String, dynamic> details;
 
+  String? get provider => _text('provider');
+  String? get providerPhone => _text('providerPhone');
+  String? get bring => _text('bring');
+
+  String? _text(String key) {
+    final value = (details[key] as String?)?.trim();
+    return value == null || value.isEmpty ? null : value;
+  }
+
   bool get isCancelled => status == 'cancelled';
   bool get isDone => status == 'done';
 

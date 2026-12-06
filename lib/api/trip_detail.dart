@@ -12,6 +12,8 @@ class TripDetail {
     required this.days,
     required this.today,
     required this.guides,
+    this.meetingPoint,
+    this.instructions,
   });
 
   /// `guide`, `traveler` (or `company_admin`, which the apps don't expect).
@@ -31,8 +33,18 @@ class TripDetail {
   final int today;
   final List<Guide> guides;
 
+  /// What the office wrote for travelers (`trip.info`); null when empty.
+  final String? meetingPoint;
+  final String? instructions;
+
   factory TripDetail.fromJson(Map<String, dynamic> json) {
     final trip = json['trip'] as Map<String, dynamic>;
+    final info = (trip['info'] as Map?) ?? const {};
+    String? text(String key) {
+      final value = (info[key] as String?)?.trim();
+      return value == null || value.isEmpty ? null : value;
+    }
+
     return TripDetail(
       role: json['role'] as String,
       id: trip['id'] as String,
@@ -48,6 +60,8 @@ class TripDetail {
         for (final g in json['guides'] as List)
           Guide.fromJson(g as Map<String, dynamic>),
       ],
+      meetingPoint: text('meetingPoint'),
+      instructions: text('instructions'),
     );
   }
 }

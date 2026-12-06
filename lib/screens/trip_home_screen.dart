@@ -8,6 +8,7 @@ import '../format.dart';
 import '../theme/sb.dart';
 import '../widgets/schedule_row.dart';
 import '../widgets/trip_hero.dart';
+import 'item_screen.dart';
 import 'trip_shell.dart' show SessionEnded;
 
 /// "My trip" (T3 / G2, hifi `Trip`): the hero, today's items and your guide.
@@ -124,6 +125,10 @@ class _TripHomeScreenState extends State<TripHomeScreen> {
                     const Divider(height: 1, color: Sb.line),
                     const SizedBox(height: Sb.space4),
                     _guides(trip),
+                    if (trip.meetingPoint != null)
+                      _InfoCard('Meeting point', trip.meetingPoint!),
+                    if (trip.instructions != null)
+                      _InfoCard('Instructions & contacts', trip.instructions!),
                   ],
                 ),
               );
@@ -180,7 +185,17 @@ class _TripHomeScreenState extends State<TripHomeScreen> {
             padding: const EdgeInsets.symmetric(vertical: Sb.space3),
             child: Text('Nothing planned for this day.', style: Sb.muted),
           ),
-        for (final item in today.items) ScheduleRow(item: item, compact: true),
+        for (final item in today.items)
+          ScheduleRow(
+            item: item,
+            compact: true,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    ItemScreen(item: item, startDate: trip.startDate),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -234,6 +249,33 @@ class _TripHomeScreenState extends State<TripHomeScreen> {
       ],
     );
   }
+}
+
+/// What the office wrote for travelers: a titled card with the text as written.
+class _InfoCard extends StatelessWidget {
+  const _InfoCard(this.title, this.text);
+
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: Sb.space3),
+    padding: const EdgeInsets.all(Sb.space4),
+    decoration: BoxDecoration(
+      border: Border.all(color: Sb.line),
+      borderRadius: BorderRadius.circular(Sb.radiusM),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: Sb.bold),
+        const SizedBox(height: Sb.space1),
+        Text(text, style: Sb.small),
+      ],
+    ),
+  );
 }
 
 /// The alerts bell with the number of unread alerts (`sb-icon-btn` + `sb-count`).
